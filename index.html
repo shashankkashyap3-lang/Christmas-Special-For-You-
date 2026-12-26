@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shivi — 3D/4D Flower & Name Orbit ∞</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #fff8fc;
+      background: radial-gradient(circle at 50% 35%, #3a0b2e 0%, #14041b 60%, #05010a 100%);
+    }
+    #glCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; touch-action: none; }
+
+    .hud {
+      position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 25;
+      width: min(444px, 93vw); display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 8px 13px; border-radius: 999px;
+      background: rgba(16, 5, 24, 0.72); border: 1px solid rgba(255, 214, 140, 0.42);
+      backdrop-filter: blur(12px); font-size: .74rem;
+    }
+    .brand { font-family: 'Great Vibes', cursive; font-size: 1.55rem; color: #ffd6e8; line-height: 1; }
+    .pill {
+      border: 1px solid rgba(255, 220, 150, 0.45); background: rgba(255, 62, 138, 0.3);
+      color: #fff; border-radius: 999px; padding: 5px 9px; font-size: .69rem; font-weight: 700; cursor: pointer;
+    }
+
+    .dock {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 25;
+      width: min(454px, 93vw); padding: 14px 15px; border-radius: 26px;
+      background: rgba(18, 6, 28, 0.82); border: 1.5px solid rgba(255, 215, 140, 0.42);
+      backdrop-filter: blur(16px); box-shadow: 0 22px 60px rgba(0, 0, 0, 0.78);
+    }
+    .msg { min-height: 60px; font-size: .92rem; line-height: 1.62; color: #fff6fa; }
+    .nick { color: #ffd166; font-weight: 700; }
+    .bar { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+    .prog { flex: 1; height: 4px; border-radius: 999px; background: rgba(255,255,255,.16); overflow: hidden; }
+    .prog > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #ff4d94, #ffd166, #ff9ebb); transition: width .25s linear; }
+    .btn {
+      border: none; border-radius: 999px; padding: 7px 10px; font-size: .71rem; font-weight: 700; cursor: pointer;
+      background: linear-gradient(135deg, #ffd166, #ff4d94); color: #1b051d;
+    }
+
+    .drawer {
+      display: none; position: fixed; inset: 64px 14px 88px; z-index: 40;
+      max-width: 444px; margin: 0 auto; overflow-y: auto; padding: 18px 16px; border-radius: 28px;
+      background: rgba(255, 248, 252, 0.97); color: #340a24; box-shadow: 0 24px 70px rgba(0,0,0,.85);
+    }
+    .drawer.open { display: block; }
+    .drawer p { margin-bottom: 11px; font-size: .89rem; line-height: 1.68; }
+    .drawer .nick { color: #c9184a; }
+  </style>
+</head>
+<body>
+  <canvas id="glCanvas"></canvas>
+
+  <header class="hud">
+    <span class="brand">Shivi ∞</span>
+    <span id="idx" style="color:#ffd166;font-weight:700;">1 / 24</span>
+    <div style="display:flex;gap:5px;">
+      <button class="pill" id="fxBtn" type="button">❄ Snow</button>
+      <button class="pill" id="pauseBtn" type="button">⏸ Pause</button>
+      <button class="pill" id="khatBtn" type="button">📜 Khat</button>
+    </div>
+  </header>
+
+  <section class="dock">
+    <div class="msg" id="msg"></div>
+    <div class="bar">
+      <button class="btn" id="prevBtn" type="button">◀</button>
+      <div class="prog"><i id="prog"></i></div>
+      <button class="btn" id="giftBtn" type="button">🎁 Burst</button>
+      <button class="btn" id="nextBtn" type="button">Next ▶</button>
+    </div>
+  </section>
+
+  <aside class="drawer" id="drawer">
+    <h3 style="font-family:'Great Vibes',cursive;font-size:2.2rem;color:#c9184a;text-align:center;">Phoolon Aur Naamon Ka Khat</h3>
+    <p>Meri <span class="nick">Biwi jii</span>, aapke chaaron taraf ghoomte hue yeh phool aur naam sirf ek chhoti si koshish hain yeh batane ki ki aap meri duniya ho. 🌹</p>
+    <p>Meri <span class="nick">Jaan</span>, koi shikayat nahi, koi gila nahi—bas aapki care, aapki izzat aur aapki khushi. 🕯️</p>
+    <p>Meri <span class="nick">Baccha</span>, jab aap 3D mein apna naam chamakta dekhti hain, toh mera dil aur tez dhadakta hai. 💓</p>
+    <p>Meri <span class="nick">Baby</span>, aapki hansi meri sabse pyari, sabse meethi aur sabse keemti cheez hai. 🍯</p>
+    <p>Meri <span class="nick">Babu</span>, aapka khayal rakhna mera sabse saccha farz hai. 🫂</p>
+    <p>Meri <span class="nick">Gudiya</span>, aap meri duniya ki sabse nazuk aur sabse khaas rani hain. 👑</p>
+    <p>Meri <span class="nick">Devi</span>, aapke kadam jahan padhein, wahin sukoon khil uthta hai. 🪔</p>
+    <p>Meri <span class="nick">Radha</span> aur <span class="nick">Parvati</span>, yeh pyaar infinity tak sirf aapka rahega. ♾️</p>
+    <p style="text-align:right;"><b>— Aapka Shashank ❤️</b></p>
+    <button class="btn" id="closeBtn" type="button" style="width:100%;padding:11px;">Band Kijiye</button>
+  </aside>
+
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    const names = ['Jaan','Baccha','Baby','Babu','Gudiya','Devi','Radha','Parvati','Wife','Biwi jii'];
+    const lines = [
+      "Meri <span class='nick'>Jaan</span>, aapki ek halki si muskaan bhi mere poore din ko jannat bana deti hai. 🌷",
+      "Meri <span class='nick'>Baccha</span>, aapka woh cute sa nakhrapan mere dil ka sabse pyara raaz hai. 🧸",
+      "Meri <span class='nick'>Baby</span>, aapki awaaz sunte hi har thakaan chupke se bhaag jaati hai. 🫧",
+      "Meri <span class='nick'>Babu</span>, aapke bina toh har meethi cheez bhi adhoori lagti hai. 🍓",
+      "Meri <span class='nick'>Gudiya</span>, aap meri sabse nazuk, sabse khaas aur sabse pyari rani ho. 👑",
+      "Meri <span class='nick'>Devi</span>, aapki izzat aur aapka vishwas meri sabse badi poonji hai. 🪔",
+      "Meri <span class='nick'>Radha</span>, meri dhadkan ke har taar par sirf aapka naam bajta hai. 🦚",
+      "Meri <span class='nick'>Parvati</span>, har janam mein mujhe bas aapka hi saath chahiye. 🔱",
+      "Meri <span class='nick'>Wife</span>, aapke haath mein apna haath ho toh poora jahaan apna lagta hai. 💍",
+      "Meri <span class='nick'>Biwi jii</span>, koi shikayat nahi, koi gila nahi—bas aapki care meri zindagi hai. 🕯️",
+      "Meri <span class='nick'>Jaan</span>, jab aap khamosh hoti hain tab bhi main aapki aankhon ki baat samajh leta hoon. 👀",
+      "Meri <span class='nick'>Baccha</span>, aapka khayal rakhna mere liye koi bojh nahi, sabse pyari ibadat hai. 🤲",
+      "Meri <span class='nick'>Baby</span>, aapki hansi meri favourite dhun ban kar dil mein goonjti rehti hai. 🎶",
+      "Meri <span class='nick'>Babu</span>, agar kabhi aap thak jaayein toh bas aaram kijiye, main sambhal loonga. 🫂",
+      "Meri <span class='nick'>Gudiya</span>, aapka chota sa gussa bhi mere liye ek cutie tohfa hai. 🎀",
+      "Meri <span class='nick'>Devi</span>, aapke kadam jahan padhein, wahin sukoon khil uthta hai. 🌸",
+      "Meri <span class='nick'>Radha</span>, aasmaan ke taare bhi aapki saadgi ke aage feeke lagte hain. 🌟",
+      "Meri <span class='nick'>Parvati</span>, aapka saath meri har subah ko naya matlab deta hai. ☀️",
+      "Meri <span class='nick'>Wife</span>, aapke sapne poore karna mera sabse saccha vaada hai. 🌠",
+      "Meri <span class='nick'>Biwi jii</span>, aapki hifazat aur khushi meri pehli aur aakhri dua hai. 🛡️",
+      "Meri <span class='nick'>Jaan</span>, waqt badal jaaye par aapke liye mera pyaar kabhi kam nahi hoga. ⏳",
+      "Meri <span class='nick'>Baccha</span>, aap meri pocket-sized duniya ho, jise main hamesha sambhal kar rakhunga. 💎",
+      "Meri <span class='nick'>Baby</span>, aapki har chhoti khushi mere liye duniya ka sabse bada khazaana hai. 🎁",
+      "Meri <span class='nick'>Biwi jii</span>, yeh dil infinity tak sirf aapka hi rahega—hamesha. ♾️"
+    ];
+
+    const msgEl = document.getElementById('msg');
+    const idxEl = document.getElementById('idx');
+    const progEl = document.getElementById('prog');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const drawer = document.getElementById('drawer');
+
+    let lIdx = 0, paused = false, prog = 0, snowMode = true;
+    function setLine(i) {
+      lIdx = ((i % lines.length) + lines.length) % lines.length;
+      msgEl.innerHTML = lines[lIdx];
+      idxEl.textContent = `${lIdx + 1} / ${lines.length}`;
+      prog = 0; progEl.style.width = '0%';
+    }
+    setLine(0);
+
+    document.getElementById('nextBtn').addEventListener('click', () => setLine(lIdx + 1));
+    document.getElementById('prevBtn').addEventListener('click', () => setLine(lIdx - 1));
+    pauseBtn.addEventListener('click', () => {
+      paused = !paused;
+      pauseBtn.textContent = paused ? '▶ Play' : '⏸ Pause';
+    });
+    document.getElementById('khatBtn').addEventListener('click', () => drawer.classList.add('open'));
+    document.getElementById('closeBtn').addEventListener('click', () => drawer.classList.remove('open'));
+
+    setInterval(() => {
+      if (paused || drawer.classList.contains('open')) return;
+      prog += 2.08;
+      progEl.style.width = Math.min(100, prog) + '%';
+      if (prog >= 100) setLine(lIdx + 1);
+    }, 250);
+
+    // Three.js Scene
+    const canvas = document.getElementById('glCanvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 100);
+    camera.position.set(0, 0.35, 7.6);
+
+    const l1 = new THREE.PointLight(0xff69b4, 34, 28); l1.position.set(4, 4, 5); scene.add(l1);
+    const l2 = new THREE.PointLight(0xffd166, 24, 28); l2.position.set(-4, -3, 4); scene.add(l2);
+    scene.add(new THREE.AmbientLight(0x5b183d, 1.5));
+
+    // Solid 3D Heart
+    const uSeg = 48, vSeg = 32, pos = [], idx = [];
+    for (let i = 0; i <= uSeg; i++) {
+      const u = (i / uSeg) * Math.PI * 2;
+      for (let j = 0; j <= vSeg; j++) {
+        const v = (j / vSeg) * Math.PI;
+        pos.push(
+          0.095 * 16 * Math.pow(Math.sin(u), 3) * Math.sin(v),
+          0.095 * (13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u)) * Math.sin(v),
+          0.095 * 9 * Math.cos(v)
+        );
+      }
+    }
+    for (let i = 0; i < uSeg; i++) {
+      for (let j = 0; j < vSeg; j++) {
+        const a = i * (vSeg + 1) + j, b = (i + 1) * (vSeg + 1) + j;
+        const c = (i + 1) * (vSeg + 1) + (j + 1), d = i * (vSeg + 1) + (j + 1);
+        idx.push(a, b, d, b, c, d);
+      }
+    }
+    const hGeo = new THREE.BufferGeometry();
+    hGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    hGeo.setIndex(idx);
+    hGeo.computeVertexNormals();
+    const heart = new THREE.Mesh(hGeo, new THREE.MeshPhysicalMaterial({
+      color: 0xff2e7e, emissive: 0x520728, roughness: 0.2, metalness: 0.16, clearcoat: 0.95
+    }));
+    scene.add(heart);
+
+    // 3D Orbiting Flowers (multi-petal clusters)
+    const flowers = [];
+    const petalColors = [0xff5ca8, 0xffd166, 0xff9ebb, 0xc77dff, 0xff758f];
+    function makeFlower(colorHex) {
+      const g = new THREE.Group();
+      const petalGeo = new THREE.ConeGeometry(0.14, 0.34, 6);
+      const petalMat = new THREE.MeshStandardMaterial({ color: colorHex, emissive: 0x2b0718, roughness: 0.35 });
+      for (let k = 0; k < 6; k++) {
+        const p = new THREE.Mesh(petalGeo, petalMat);
+        const a = (k / 6) * Math.PI * 2;
+        p.position.set(Math.cos(a) * 0.14, Math.sin(a) * 0.14, 0);
+        p.rotation.z = a - Math.PI / 2;
+        g.add(p);
+      }
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfff3b0, emissive: 0xffb703 }));
+      g.add(core);
+      return g;
+    }
+    for (let i = 0; i < 12; i++) {
+      const fl = makeFlower(petalColors[i % petalColors.length]);
+      fl.userData = { angle: (i / 12) * Math.PI * 2, radius: 2.35 + (i % 3) * 0.32, yOff: ((i % 5) - 2) * 0.42, speed: 0.35 + (i % 3) * 0.08 };
+      scene.add(fl);
+      flowers.push(fl);
+    }
+
+    // 3D/4D Orbiting Nickname Sprites
+    function makeNameSprite(text) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 96;
+      const g = c.getContext('2d');
+      g.font = 'bold 42px "Plus Jakarta Sans", sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.shadowColor = 'rgba(255, 209, 102, 0.9)'; g.shadowBlur = 18;
+      g.fillStyle = '#fff5d6';
+      g.fillText(text, 128, 48);
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(1.45, 0.55, 1);
+      return sp;
+    }
+    const nameSprites = names.map((nm, i) => {
+      const sp = makeNameSprite(nm);
+      sp.userData = { angle: (i / names.length) * Math.PI * 2, radius: 3.15 + (i % 2) * 0.45, yOff: Math.sin(i * 1.3) * 1.15, wPhase: i * 0.6 };
+      scene.add(sp);
+      return sp;
+    });
+
+    // Snow / Firefly Burst Particles
+    const burstGroup = new THREE.Group();
+    scene.add(burstGroup);
+    const bursts = [];
+    function triggerBurst() {
+      for (let i = 0; i < 36; i++) {
+        const m = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.08, 0),
+          new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffd166 : 0xff70a6 })
+        );
+        const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(0.06 + Math.random() * 0.08);
+        m.userData = { vel: dir, life: 1 };
+        burstGroup.add(m);
+        bursts.push(m);
+      }
+    }
+    document.getElementById('giftBtn').addEventListener('click', triggerBurst);
+
+    const pCount = 260, pArr = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) {
+      pArr[i * 3] = (Math.random() - 0.5) * 14;
+      pArr[i * 3 + 1] = (Math.random() - 0.5) * 12;
+      pArr[i * 3 + 2] = (Math.random() - 0.5) * 10;
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
+    const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xfff5e4, size: 0.09, transparent: true, opacity: 0.85 }));
+    scene.add(particles);
+
+    const fxBtn = document.getElementById('fxBtn');
+    fxBtn.addEventListener('click', () => {
+      snowMode = !snowMode;
+      particles.material.color.setHex(snowMode ? 0xfff5e4 : 0xffd166);
+      fxBtn.textContent = snowMode ? '❄ Snow' : '✨ Glow';
+    });
+
+    // Orbit drag
+    let drag = false, px = 0, py = 0, rotY = 0, rotX = 0;
+    canvas.addEventListener('pointerdown', e => { drag = true; px = e.clientX; py = e.clientY; triggerBurst(); });
+    addEventListener('pointermove', e => {
+      if (!drag) return;
+      rotY += (e.clientX - px) * 0.01; rotX += (e.clientY - py) * 0.01;
+      px = e.clientX; py = e.clientY;
+    });
+    addEventListener('pointerup', () => drag = false);
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    function animate(t) {
+      const time = t * 0.001;
+      if (!drag) rotY += 0.006;
+      heart.scale.setScalar(1 + Math.sin(time * 3.1) * 0.045);
+      heart.rotation.y = rotY; heart.rotation.x = rotX;
+
+      for (const fl of flowers) {
+        const d = fl.userData;
+        const a = d.angle + time * d.speed;
+        fl.position.set(Math.cos(a) * d.radius, d.yOff + Math.sin(time * 1.4 + d.angle) * 0.25, Math.sin(a) * d.radius);
+        fl.rotation.y += 0.02; fl.rotation.z += 0.015;
+      }
+
+      // 4D-inspired w-depth modulation on orbiting nicknames
+      for (const sp of nameSprites) {
+        const d = sp.userData;
+        const a = d.angle + time * 0.24;
+        const w4 = Math.sin(time * 0.65 + d.wPhase);
+        const k = 1 + w4 * 0.16;
+        sp.position.set(Math.cos(a) * d.radius * k, d.yOff + Math.cos(time * 0.9 + d.angle) * 0.22, Math.sin(a) * d.radius * k);
+        sp.material.opacity = 0.72 + (w4 + 1) * 0.14;
+      }
+
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const m = bursts[i];
+        m.position.add(m.userData.vel);
+        m.userData.life -= 0.02;
+        m.scale.setScalar(Math.max(0.01, m.userData.life));
+        if (m.userData.life <= 0) { burstGroup.remove(m); bursts.splice(i, 1); }
+      }
+
+      const arr = pGeo.attributes.position.array;
+      for (let i = 0; i < pCount; i++) {
+        arr[i * 3 + 1] -= snowMode ? 0.018 : -0.006;
+        if (arr[i * 3 + 1] < -6) arr[i * 3 + 1] = 6;
+        if (arr[i * 3 + 1] > 6) arr[i * 3 + 1] = -6;
+      }
+      pGeo.attributes.position.needsUpdate = true;
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
